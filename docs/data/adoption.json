@@ -178,5 +178,17 @@
   "dont": 17,
   "declined": 4,
   "none": 13
+ },
+ {
+  "sha": "83dc377",
+  "date": "2026-11-30",
+  "week": "2026-W49",
+  "day": 167,
+  "total": 280,
+  "supporting": 168,
+  "working": 95,
+  "dont": 17,
+  "declined": 4,
+  "none": 13
  }
 ]
