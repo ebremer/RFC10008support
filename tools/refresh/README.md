@@ -42,7 +42,9 @@ the searches, so nothing near the boundary is missed.
    each tag.
 6. **Discovery.**
    - Run `search.py SINCE created` and, a minute later, `search.py SINCE updated`,
-     then `showsearch.py --cand search_created.json search_updated.json`.
+     then `showsearch.py --cand search_created.json search_updated.json`. Each
+     search pages through every phrase's results, so it takes several minutes;
+     run it in the background.
    - `repo_search.py SINCE` sweeps every tracked repo plus `extra_repos.txt`.
    - Read the candidates with `summ.py`. `states.py cand.json cand_states.json`
      followed by `intags.py cand_states.json` gives their merge and tag status.
@@ -60,6 +62,11 @@ the searches, so nothing near the boundary is missed.
 
 ## Gotchas
 
+- **Phrase searches overflow.** GitHub search ignores case, so "QUERY request",
+  "HTTP QUERY" and "QUERY method" match hundreds of database titles a week.
+  `search.py` used to keep only the first 100 hits of each phrase, and Ohkami's
+  QUERY issue (closed at +151) was missed that way until +167. It now pages
+  through all of them.
 - **Search finds the obvious, not everything.** Title phrases alone missed whole
   projects (Netty, Angular, Puma, Quarkus and about 30 more), which is why
   `repo_search.py` exists. Repos whose titles say "query" all the time
@@ -82,6 +89,19 @@ the searches, so nothing near the boundary is missed.
 - **Activity times are noisy.** The times on a page include CI runs, bot comments,
   force-pushes and mentions from other repos. A merged PR showing recent
   activity has usually just been mentioned somewhere else.
+- **Read the whole timeline of a new item.** `peek.py SINCE` shows only what
+  came after the last refresh. A reply posted the day an item was added can
+  fall between two windows: Plug #1341 had a maintainer answer the day it was
+  filed (+146), and the row said "No reply yet" until +167. When you add an
+  item, peek it with an early SINCE.
+- **Linked items can vanish.** `states.py` reports code 404 for a PR or issue
+  that no longer exists (elysiajs/eden#277 by +167; the API returned 404 too,
+  and the cross-reference on the linked issue was gone). Drop the link and say
+  so in the row.
+- **Go PRs are Gerrit mirrors.** gopherbot closes the GitHub PR when its CL is
+  abandoned, and the GitHub page does not say why. The Gerrit REST API does,
+  with no quota: `go-review.googlesource.com/changes/<CL>/detail?o=MESSAGES`
+  (drop the `)]}'` first line before parsing the JSON).
 - **Who said it matters.** The README separates maintainers, collaborators,
   contributors and users. Issue comments carry `authorAssociation`, and
   discussion text shows "Collaborator" or "Member" badges.
