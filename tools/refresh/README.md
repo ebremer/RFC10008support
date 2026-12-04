@@ -94,6 +94,12 @@ the searches, so nothing near the boundary is missed.
   fall between two windows: Plug #1341 had a maintainer answer the day it was
   filed (+146), and the row said "No reply yet" until +167. When you add an
   item, peek it with an early SINCE.
+- **`compare.py` reads only the state after a link.** A state given in the notes
+  ("a bot closed it unmerged") is never checked. Frappe's v16 backport #48125
+  was linked only in the notes as closed at +167; a maintainer reopened and
+  merged it at +169, and it showed up only in the activity list. Read every
+  item in that list, and when a note says something closed, link it with its
+  state (`— closed`) so the next refresh compares it.
 - **Linked items can vanish.** `states.py` reports code 404 for a PR or issue
   that no longer exists (elysiajs/eden#277 by +167; the API returned 404 too,
   and the cross-reference on the linked issue was gone). Drop the link and say
