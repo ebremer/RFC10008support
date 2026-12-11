@@ -39,7 +39,8 @@ the searches, so nothing near the boundary is missed.
    PR, and `firstrel.py intags.json item…` sorts them by version, with dates.
    Use `tagdate.py owner/repo:tag…` for exact dates. When `intags.py` finds no
    tag, or no sha, `rawgrep.py PATTERN repo path tag…` greps the changed file at
-   each tag.
+   each tag. Run this over every row whose status still says "Merged", not
+   only over this week's merges (see the gotcha on stale statuses).
 6. **Discovery.**
    - Run `search.py SINCE created` and, a minute later, `search.py SINCE updated`,
      then `showsearch.py --cand search_created.json search_updated.json`. Each
@@ -66,7 +67,9 @@ the searches, so nothing near the boundary is missed.
   "HTTP QUERY" and "QUERY method" match hundreds of database titles a week.
   `search.py` used to keep only the first 100 hits of each phrase, and Ohkami's
   QUERY issue (closed at +151) was missed that way until +167. It now pages
-  through all of them.
+  through all of them. The API also stops at 1000 results per query: at +178
+  "QUERY request" matched 1,131 titles updated in one week, so the oldest 131
+  were dropped. `search.py` now splits any date window over 1000 in two.
 - **Search finds the obvious, not everything.** Title phrases alone missed whole
   projects (Netty, Angular, Puma, Quarkus and about 30 more), which is why
   `repo_search.py` exists. Repos whose titles say "query" all the time
@@ -94,12 +97,29 @@ the searches, so nothing near the boundary is missed.
   fall between two windows: Plug #1341 had a maintainer answer the day it was
   filed (+146), and the row said "No reply yet" until +167. When you add an
   item, peek it with an early SINCE.
+- **`compare.py` missed drafts and plain states.** Until +178 it ignored links
+  claimed as "— draft" and pages whose status is a plain `open`/`closed` (some
+  issue pages carry nothing else). Traffic Server's cache PR #14031 merged and
+  openapi-processor-spring #524 closed that week without being flagged; both
+  showed up only in the activity list.
 - **`compare.py` reads only the state after a link.** A state given in the notes
   ("a bot closed it unmerged") is never checked. Frappe's v16 backport #48125
   was linked only in the notes as closed at +167; a maintainer reopened and
   merged it at +169, and it showed up only in the activity list. Read every
   item in that list, and when a note says something closed, link it with its
   state (`— closed`) so the next refresh compares it.
+- **"Merged" statuses go stale.** A row marked "✅ Merged" is not rechecked
+  unless its PR shows activity. At +178 `intags.py` showed that Wolverine's
+  QUERY attribute had shipped in V6.17.0 (+23) and ntex's in v3.12.0 (+44),
+  both listed as merged only for months. `firstrel.py` also sorted pre-releases
+  wrongly until +178 ("BETA1" read as a fourth version number, so v7.4.0-BETA1
+  came after v7.4.0), which could misdate a first release.
+- **Work that predates the tracker is invisible to the sweeps.** Searches only
+  look back to the last refresh. Symfony's server side (QUERY in HttpFoundation
+  and HttpCache, shipped in 7.4.0 at −201) had no row until +178, when an
+  HttpCache fix showed up in the release notes. When a release note names QUERY
+  for a stack whose row covers only part of it, search that repo with no date
+  limit (`repo:o/r QUERY in:title`).
 - **Linked items can vanish.** `states.py` reports code 404 for a PR or issue
   that no longer exists (elysiajs/eden#277 by +167; the API returned 404 too,
   and the cross-reference on the linked issue was gone). Drop the link and say

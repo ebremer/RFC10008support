@@ -21,10 +21,20 @@ items = sys.argv[2:] or list(tags)
 FILTER = os.environ.get("TAGRE")
 
 
+PRE = re.compile(r"(?i)alpha|beta|rc|preview|-m\d|canary|next|dev|snapshot")
+
+
 def vkey(t):
-    nums = [int(x) for x in re.findall(r"\d+", t)]
-    pre = 0 if re.search(r"(?i)alpha|beta|rc|preview|-m\d|canary|next|dev|snapshot", t) else 1
-    return (nums[:4] + [0] * (4 - len(nums[:4])), pre, nums[4:])
+    """Version sort key. Only the numbers before a pre-release marker are version
+    parts, so v7.4.0-BETA1 sorts before v7.4.0, and alpha < beta < rc < release.
+    The marker is looked for after the first digit, so a prefix such as
+    ui-devtools@ is not taken for one."""
+    d = re.search(r"\d", t)
+    m = PRE.search(t, d.start()) if d else None
+    core, rest = (t[:m.start()], t[m.start():]) if m else (t, "")
+    nums = [int(x) for x in re.findall(r"\d+", core)][:4]
+    rank = {"alpha": 1, "beta": 2, "rc": 3}.get(m.group(0).lower(), 0) if m else 4
+    return (nums + [0] * (4 - len(nums)), rank, [int(x) for x in re.findall(r"\d+", rest)])
 
 
 def one(it):

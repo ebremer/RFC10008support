@@ -25,7 +25,8 @@ urls = load("urls.json")
 md = readme()
 
 MAP = {"pullMerged": "merged", "pullOpened": "open", "draft": "open", "pullClosed": "closed",
-       "issueOpened": "open", "issueClosed": "closed", "issueClosedNotPlanned": "closed"}
+       "issueOpened": "open", "issueClosed": "closed", "issueClosedNotPlanned": "closed",
+       "open": "open", "closed": "closed"}  # some issue pages carry only the plain state
 
 
 def claims(it):
@@ -49,7 +50,7 @@ def claimed_state(cl):
             return "merged"
         if "closed" in c2:
             return "closed"
-        if "open" in c2:
+        if "open" in c2 or "draft" in c2:
             return "open"
     return None
 
