@@ -59,7 +59,8 @@ the searches, so nothing near the boundary is missed.
    adoption status to day +N (YYYY-MM-DD)". The adoption curve is read from the
    README's git history, so the rebuild must come after that commit. Then run
    `python tools/build_site.py`, commit `docs/` as "Rebuild site from README
-   (<short sha>)", and push. CI then finds `docs/` already up to date.
+   (<short sha>)", and push both commits together. CI checks that `docs/`
+   matches the rebuild. It has read-only access.
 
 ## Gotchas
 

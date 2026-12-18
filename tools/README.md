@@ -30,5 +30,7 @@ This needs full history: CI checks out with `fetch-depth: 0`.
 
 Settings → Pages → Source: **Deploy from a branch**, branch `main`, folder `/docs`.
 
-`.github/workflows/build-site.yml` rebuilds and commits `docs/` whenever `README.md` or `tools/`
-changes, so the site follows the weekly refresh without a manual step.
+Commit the README first so the adoption curve includes the new snapshot. Run
+`python tools/build_site.py`, commit `docs/`, and push both commits together.
+`.github/workflows/build-site.yml` rebuilds the site with read-only access and
+fails if the generated files differ from the committed site.

@@ -1,19 +1,19 @@
-name: Build site from README
+name: Check site against README
 
-# README.md is the source of truth. Whenever it changes, regenerate docs/ so the
-# GitHub Pages site never drifts from the table it is rendering.
+# GitHub Pages serves the committed docs/ directory from main.
 
 on:
   push:
     branches: [main]
     paths:
       - README.md
+      - docs/**
       - tools/**
       - .github/workflows/build-site.yml
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-site
@@ -28,6 +28,7 @@ jobs:
           # the adoption curve is reconstructed from the history of README.md,
           # so a shallow clone would silently produce a one-point chart
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -36,14 +37,10 @@ jobs:
       - name: Build
         run: python tools/build_site.py
 
-      - name: Commit if the site changed
+      - name: Verify committed site
         run: |
-          if [ -z "$(git status --porcelain docs)" ]; then
-            echo "docs/ already up to date"
-            exit 0
+          if [ -n "$(git status --porcelain --untracked-files=all -- docs/)" ]; then
+            git status --short --untracked-files=all -- docs/
+            echo "::error::Run python tools/build_site.py after committing README.md, then commit the updated docs/."
+            exit 1
           fi
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs
-          git commit -m "Rebuild site from README (${GITHUB_SHA::7})"
-          git push
