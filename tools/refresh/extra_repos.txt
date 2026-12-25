@@ -5,7 +5,6 @@
 aantron/dream
 akka/akka-http
 Alamofire/Alamofire
-apache/apisix
 APIDevTools/swagger-parser
 apollographql/apollo-server
 App-vNext/Polly

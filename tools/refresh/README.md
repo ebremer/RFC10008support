@@ -22,9 +22,11 @@ each run anyway.
 the searches, so nothing near the boundary is missed.
 
 1. **Parse the README.** `extract.py` writes `rows.json`, `urls.json` and `repos.json`.
-2. **Fetch.** These take a few minutes, so run them in the background:
-   `states.py` (every item page, about 2 min), `releases.py` (both Atom feeds of
-   every repo) and `stars.py`.
+2. **Fetch.** These take a few minutes and do not depend on each other, so run
+   all three at the same time, in the background: `states.py` (every item page,
+   about 2 min), `releases.py` (both Atom feeds of every repo) and `stars.py`.
+   Start the searches of step 6 then too. They share one rate limit, so run
+   those one after another.
 3. **State changes.** `compare.py SINCE` lists items whose state no longer
    matches the README, and every item with activity since `SINCE`. Read each
    one with `peek.py -q SINCE item…`. When `peek.py` shows activity but no
@@ -79,10 +81,22 @@ the searches, so nothing near the boundary is missed.
 - **Atom feeds hold about 10 entries.** Busy repos can push a release out of
   the feed between refreshes. Releases that were only tags, or that fell
   between refreshes, have been missed before (hapi v21.4.11, Tornado 6.6.0).
+  Next.js canaries fill its whole feed, so v16.5.2 and v16.5.3 never showed up
+  at +191. For npm packages, `registry.npmjs.org/<package>` lists every version
+  with its date (`time`) and the stable one (`dist-tags.latest`).
 - **`branch_commits` has blind spots.** Some shas get no tags even though the
   change shipped (Netty's 4.1 backport, Apache HttpClient #852, Swoole #6256,
   which shipped in v6.1.11 and v6.2.4). Newer PR pages expose no merge sha at
   all, only `mergedTime` (Kiota, VueUse, Scalar). In both cases, use `rawgrep.py`.
+- **A grep that finds nothing may be looking in the wrong file.** At +191 the
+  method list of Nitro's route scanner was gone from the file its QUERY PR had
+  changed. It had moved to another file, and the release did have QUERY. Look
+  for where the code went, or check the docs and tests at that tag, before
+  calling a release QUERY-free.
+- **A dependency bump can settle a row without a mention of QUERY.** kgateway's
+  row waited on Envoy 1.40. Its `main` moved there at +146 in a plain version
+  bump, and the row was wrong until +191. When a row waits on a dependency,
+  check the pinned version at each refresh.
 - **Release dates.** The Atom `<updated>` field can be an edit time, so use
   `tagdate.py`. Some projects tag well before the real release. The .NET GA
   date is in `release-notes/<ver>/releases.json` in dotnet/core. PHP's is at

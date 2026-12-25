@@ -53,12 +53,15 @@ for gi, g in enumerate(groups):
     for pg in (1, 2, 3):
         url = "https://api.github.com/search/issues?" + urllib.parse.urlencode(
             {"q": q, "per_page": 100, "sort": "created", "page": pg})
-        code, _, s = fetch(url, tries=2, ua=API_UA, accept="application/vnd.github+json")
-        try:
-            d = json.loads(s)
-        except ValueError:
-            print("ERR", g[:3], code, file=sys.stderr)
-            d = {}
+        for wait in (65, 0):  # a rate-limited group is retried once, after the limit resets
+            code, _, s = fetch(url, tries=2, ua=API_UA, accept="application/vnd.github+json")
+            try:
+                d = json.loads(s)
+                break
+            except ValueError:
+                d = {}
+                print("retrying" if wait else "ERR", f"group {gi}", g[:3], code, file=sys.stderr)
+                time.sleep(wait)
         items += d.get("items", [])
         print(f"group {gi} p{pg}: {len(g)} repos, total {d.get('total_count')}", file=sys.stderr)
         time.sleep(7)
